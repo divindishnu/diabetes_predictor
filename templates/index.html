@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diabetes Predictor</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            background: linear-gradient(120deg, #e0eafc 0%, #cfdef3 100%);
+            color: #222;
+            margin: 0;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 500px;
+            margin: 40px auto;
+            background: #fff;
+            padding: 32px 28px 24px 28px;
+            border-radius: 18px;
+            box-shadow: 0 8px 32px rgba(44, 62, 80, 0.12);
+        }
+        h1 {
+            text-align: center;
+            color: #2d6a4f;
+            font-size: 2.2em;
+            margin-bottom: 8px;
+        }
+        h2 {
+            text-align: center;
+            color: #457b9d;
+            font-size: 1.3em;
+            margin-top: 32px;
+        }
+        form {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 18px;
+        }
+        form input {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 7px;
+            border: 1px solid #b7b7b7;
+            font-size: 1em;
+            background: #f7fafc;
+            transition: border-color 0.2s;
+        }
+        form input:focus {
+            border-color: #2d6a4f;
+            outline: none;
+        }
+        button {
+            grid-column: 1 / -1;
+            padding: 12px;
+            background: linear-gradient(90deg, #2d6a4f 0%, #5cb85c 100%);
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 700;
+            margin-top: 8px;
+            box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+            transition: background 0.2s;
+        }
+        button:hover {
+            background: linear-gradient(90deg, #5cb85c 0%, #2d6a4f 100%);
+        }
+        #result {
+            text-align: center;
+            font-size: 1.15em;
+            margin-top: 18px;
+            padding: 16px;
+            border-radius: 7px;
+            box-shadow: 0 2px 8px rgba(44, 62, 80, 0.06);
+        }
+        .plots {
+            margin-top: 32px;
+        }
+        .plots h2, .plots h3 {
+            color: #457b9d;
+            margin-bottom: 8px;
+        }
+        .plots img {
+            width: 100%;
+            margin-top: 16px;
+            border-radius: 7px;
+            box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+        }
+        #view-plots-btn {
+            display: block;
+            margin: 28px auto 0 auto;
+            padding: 12px 24px;
+            background: linear-gradient(90deg, #457b9d 0%, #2d6a4f 100%);
+            color: #fff;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 700;
+            box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+            transition: background 0.2s;
+        }
+        #view-plots-btn:hover {
+            background: linear-gradient(90deg, #2d6a4f 0%, #457b9d 100%);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Diabetes Disease Predictor 🩺</h1>
+        <p style="text-align:center;">Enter the patient's details below to predict the likelihood of diabetes.</p>
+        <form id="prediction-form">
+            <input type="text" name="Name" placeholder="Patient Name" required>
+            <input type="number" name="Glucose" placeholder="Glucose (e.g., 85)" required>
+            <input type="number" name="BloodPressure" placeholder="Blood Pressure (e.g., 66)" required>
+            <input type="number" name="Insulin" placeholder="Insulin (e.g., 0)" required>
+            <input type="number" name="BMI" placeholder="BMI (e.g., 26.6)" step="0.1" required>
+            <input type="number" name="DiabetesPedigreeFunction" placeholder="Diabetes Pedigree Function (e.g., 0.351)" step="0.001" required>
+            <input type="number" name="Age" placeholder="Age (e.g., 31)" required>
+            <button type="submit">Predict</button>
+        </form>
+        <div id="result"></div>
+        
+        <div class="plots">
+            <h2>Understanding the Data</h2>
+            <h3>Feature Distributions</h3>
+            <img id="patient-histogram" src="" alt="Feature Histograms" style="display:none;">
+            <h3>Feature Correlation</h3>
+            <img id="patient-correlation" src="" alt="Correlation Heatmap" style="display:none;">
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('prediction-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = {};
+            formData.forEach((value, key) => {
+                if (key === 'Name') {
+                    data[key] = value;
+                } else {
+                    data[key] = parseFloat(value);
+                }
+            });
+
+            // First, get prediction
+            fetch('/predict', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            })
+            .then(response => response.json())
+            .then(result => {
+                const resultDiv = document.getElementById('result');
+                let predictionText = '';
+                if (result.prediction === 1) {
+                    predictionText = 'Prediction: <span style="color:red; font-weight:bold;">High Chance of Diabetes</span>';
+                    resultDiv.style.backgroundColor = '#f8d7da';
+                } else {
+                    predictionText = 'Prediction: <span style="color:green; font-weight:bold;">Low Chance of Diabetes</span>';
+                    resultDiv.style.backgroundColor = '#d4edda';
+                }
+                let probText = '';
+                if (result.probability !== null && result.probability !== undefined) {
+                    probText = `<br><span style='font-size:1em;'>Estimated chance: <b>${(result.probability * 100).toFixed(1)}%</b></span>`;
+                }
+                resultDiv.innerHTML = predictionText + probText;
+
+                // Now, request patient-specific plots
+                fetch('/generate_plots', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                })
+                .then(response => response.json())
+                .then(plotResult => {
+                    // Hide inline images
+                    document.getElementById('patient-histogram').style.display = 'none';
+                    document.getElementById('patient-correlation').style.display = 'none';
+                    // Remove previous plots button if exists
+                    let oldBtn = document.getElementById('view-plots-btn');
+                    if (oldBtn) {
+                        oldBtn.remove();
+                    }
+                    // Show button to view plots on separate page
+                    let plotsBtn = document.createElement('button');
+                    plotsBtn.id = 'view-plots-btn';
+                    plotsBtn.textContent = 'View Patient Plots';
+                    plotsBtn.style.margin = '20px auto';
+                    plotsBtn.style.display = 'block';
+                    plotsBtn.onclick = function() {
+                        window.location.href = `/plots?hist=${encodeURIComponent(plotResult.histogram_url)}&corr=${encodeURIComponent(plotResult.correlation_url)}`;
+                    };
+                    document.querySelector('.container').appendChild(plotsBtn);
+                })
+                .catch(error => {
+                    console.error('Plot error:', error);
+                });
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                document.getElementById('result').innerText = 'An error occurred during prediction.';
+            });
+        });
+    </script>
+</body>
+</html>
